@@ -65,19 +65,19 @@ button { cursor: pointer; }
 .booth-bar {
   background: var(--ka-charcoal);
   color: #fff;
-  padding: 6px 16px;
+  padding: 7px 16px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  overflow-x: auto;
   flex-shrink: 0;
   border-bottom: 1px solid rgba(255,255,255,0.08);
 }
 .booth-tab {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
+  gap: 7px;
+  padding: 6px 12px;
   border-radius: 8px;
   border: 1px solid rgba(255,255,255,0.14);
   background: rgba(255,255,255,0.06);
@@ -98,14 +98,6 @@ button { cursor: pointer; }
   border-color: #FFFFFF;
   box-shadow: 0 2px 8px rgba(0,0,0,0.28);
 }
-.bt-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.bt-main { display: flex; flex-direction: column; line-height: 1.25; }
-.bt-title { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .bt-code {
   font-family: var(--font-mono);
   font-weight: 800;
@@ -113,27 +105,18 @@ button { cursor: pointer; }
   border-radius: 4px;
   font-size: 0.85rem;
   color: #fff;
+  flex-shrink: 0;
 }
-.bt-sub { font-size: 0.8rem; opacity: 0.82; margin-top: 2px; }
-.booth-tab.active .bt-sub { color: var(--ink-muted); opacity: 1; }
-.bt-chk {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+.bt-name {
+  font-size: 0.95rem;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.12);
-  color: #D1D5DB;
-}
-.booth-tab.active .bt-chk {
-  background: var(--green-soft);
-  color: var(--green);
-  border: 1px solid var(--green-border);
 }
 .booth-tab.overview-tab {
   margin-left: auto;
   border-color: rgba(255, 209, 0, 0.4);
   color: var(--ka-yellow);
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 .booth-tab.overview-tab.active {
   background: var(--ka-yellow);
@@ -927,7 +910,7 @@ button { cursor: pointer; }
 }
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 .gal-card {
@@ -1300,9 +1283,20 @@ button { cursor: pointer; }
 
 .hidden { display: none !important; }
 
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 20, 28, 0.45);
+  z-index: 55;
+  display: none;
+}
+.drawer-backdrop.open { display: block; }
+.mobile-close-btn { display: none; }
+
 /* Responsive */
 @media (max-width: 960px) {
   .mobile-menu-btn { display: inline-flex; }
+  .mobile-close-btn { display: inline-flex; }
   .sidebar {
     position: fixed;
     left: 0;
@@ -1319,10 +1313,43 @@ button { cursor: pointer; }
   .kpi-strip { display: none; }
 }
 
+@media (max-width: 768px) {
+  .booth-bar {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    padding: 6px 10px;
+    overflow-x: visible;
+  }
+  .booth-tab {
+    padding: 7px 9px;
+    min-width: 0;
+  }
+  .bt-name {
+    font-size: 0.88rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .booth-tab.overview-tab {
+    grid-column: 1 / -1;
+    margin-left: 0;
+    justify-content: center;
+    padding: 5px 10px;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header { padding: 8px 10px; }
+  .booth-badge, .project-sub { display: none; }
+  .full-scroll-view { padding: 12px 10px 24px; }
+}
+
 /* Print */
 @media print {
   body { overflow: visible; height: auto; background: #fff; }
-  .booth-bar, .sidebar, .header-controls, .stage-nav, .viewer-toolbar, .pane-tools, .marks-actions, .toast, .modal-backdrop, .mobile-menu-btn { display: none !important; }
+  .booth-bar, .drawer-backdrop, .sidebar, .header-controls, .stage-nav, .viewer-toolbar, .pane-tools, .marks-actions, .toast, .modal-backdrop, .mobile-menu-btn { display: none !important; }
   .app-header { border-bottom: 2px solid #000; padding: 6px 0; }
   .main-stage { overflow: visible; padding: 10px 0; }
   .viewer-card { border: none; box-shadow: none; min-height: auto; }
@@ -1359,6 +1386,7 @@ button { cursor: pointer; }
 </header>
 
 <div class="app-body">
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <!-- Inspector View -->
   <div class="inspector-shell hidden" id="viewInspector">
     <aside class="sidebar" id="sidebar">
@@ -1443,7 +1471,7 @@ button { cursor: pointer; }
     <div class="view-toolbar-bar">
       <div><strong id="galHeading">แกลเลอรีภาพ BOQ Highlight</strong> · <span id="galCount" style="color:var(--ink-muted)"></span></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <input type="text" class="search-input" id="galSearch" style="width:260px;padding:6px 12px" placeholder="กรองรายการ / Mark (/)...">
+        <input type="text" class="search-input" id="galSearch" style="width:min(260px, 100%);flex:1 1 200px;padding:6px 12px" placeholder="กรองรายการ / Mark (/)...">
         <div class="sec-row" id="galSecRow"></div>
         <div class="filter-row" id="galFilterRow"></div>
       </div>
@@ -1456,7 +1484,7 @@ button { cursor: pointer; }
     <div class="view-toolbar-bar">
       <div><strong id="tblHeading">สารบัญรายการใน QT</strong> · <span id="tblCount" style="color:var(--ink-muted)"></span></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <input type="text" class="search-input" id="tblSearch" style="width:240px;padding:5px 10px" placeholder="ค้นหาในตาราง...">
+        <input type="text" class="search-input" id="tblSearch" style="width:min(260px, 100%);flex:1 1 200px;padding:6px 12px" placeholder="ค้นหาในตาราง...">
         <button class="icon-btn primary" id="btnExportCsv">ดาวน์โหลด CSV บูธนี้</button>
         <button class="icon-btn" id="btnExportAllCsv">ดาวน์โหลด CSV ทั้ง 4 บูธ</button>
       </div>
@@ -1667,14 +1695,9 @@ const IMAGES = {"K08":{"A1.1":"data:image/webp;base64,UklGRpI1AQBXRUJQVlA4IIY1AQ
     let html = BOOTH_ORDER.map(b => {
       const bd = BOOTHS[b];
       const active = (state.view !== "overview" && state.activeBooth === b) ? "active" : "";
-      const chkCount = checksByBooth[b].size;
       return `<button class="booth-tab ${active}" data-switch-booth="${esc(b)}">
-        <span class="bt-dot" style="background:${esc(bd.accent)}"></span>
-        <div class="bt-main">
-          <div class="bt-title"><span class="bt-code" style="background:${esc(bd.accent)}">${esc(bd.booth)}</span><span>${esc(bd.sheet)}</span></div>
-          <div class="bt-sub">${esc(bd.dims)} · ${bd.stats.total} รายการ (${bd.stats.inModel} ในโมเดล)</div>
-        </div>
-        <span class="bt-chk">✓ ${chkCount}/${bd.stats.total}</span>
+        <span class="bt-code" style="background:${esc(bd.accent)}">${esc(bd.booth)}</span>
+        <span class="bt-name">${esc(bd.sheet)}</span>
       </button>`;
     }).join("");
 
@@ -1753,7 +1776,10 @@ const IMAGES = {"K08":{"A1.1":"data:image/webp;base64,UklGRpI1AQBXRUJQVlA4IIY1AQ
         <div class="sbb-title"><span class="sbb-code">${esc(bd.booth)}</span><span>${esc(bd.sheet)}</span></div>
         <div class="sbb-dims">${esc(bd.dims)}</div>
       </div>
-      <span style="font-size:0.82rem;color:var(--ink-muted);white-space:nowrap">${bd.stats.inModel}/${bd.stats.total} 3D</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:0.82rem;color:var(--ink-muted);white-space:nowrap">${bd.stats.inModel}/${bd.stats.total} 3D</span>
+        <button class="tool-sm mobile-close-btn" id="btnMobileClose" title="ปิดรายการ">✕</button>
+      </div>
     `;
 
     document.getElementById("searchInput").value = BS().query;
@@ -2241,8 +2267,22 @@ const IMAGES = {"K08":{"A1.1":"data:image/webp;base64,UklGRpI1AQBXRUJQVlA4IIY1AQ
     } catch (e) {}
   }
 
+  function openMobileSidebar() {
+    if (state.view !== "inspector") {
+      setView("inspector");
+    }
+    document.getElementById("sidebar").classList.add("mobile-open");
+    document.getElementById("drawerBackdrop").classList.add("open");
+  }
+
+  function closeMobileSidebar() {
+    document.getElementById("sidebar").classList.remove("mobile-open");
+    document.getElementById("drawerBackdrop").classList.remove("open");
+  }
+
   function switchBooth(booth, opts) {
     if (!BOOTHS[booth]) return;
+    closeMobileSidebar();
     state.activeBooth = booth;
     if (opts && opts.filter) {
       perBooth[booth].filter = opts.filter;
@@ -2277,7 +2317,7 @@ const IMAGES = {"K08":{"A1.1":"data:image/webp;base64,UklGRpI1AQBXRUJQVlA4IIY1AQ
     renderMainStage();
     const row = document.querySelector(`.item-row[data-code="${CSS.escape(code)}"]`);
     if (row) row.scrollIntoView({ block: "nearest" });
-    document.getElementById("sidebar").classList.remove("mobile-open");
+    closeMobileSidebar();
   }
 
   function stepItem(delta) {
@@ -2450,6 +2490,11 @@ const IMAGES = {"K08":{"A1.1":"data:image/webp;base64,UklGRpI1AQBXRUJQVlA4IIY1AQ
       const sw = e.target.closest("[data-switch-booth]");
       if (sw) {
         switchBooth(sw.getAttribute("data-switch-booth"));
+        return;
+      }
+
+      if (e.target.closest("#btnMobileClose")) {
+        closeMobileSidebar();
         return;
       }
 
@@ -2627,8 +2672,11 @@ const IMAGES = {"K08":{"A1.1":"data:image/webp;base64,UklGRpI1AQBXRUJQVlA4IIY1AQ
     document.getElementById("btnNext").addEventListener("click", () => stepItem(1));
     document.getElementById("btnPrint").addEventListener("click", () => window.print());
     document.getElementById("btnMobileMenu").addEventListener("click", () => {
-      document.getElementById("sidebar").classList.toggle("mobile-open");
+      const sb = document.getElementById("sidebar");
+      if (sb.classList.contains("mobile-open")) closeMobileSidebar();
+      else openMobileSidebar();
     });
+    document.getElementById("drawerBackdrop").addEventListener("click", closeMobileSidebar);
 
     document.getElementById("lbTabMain").addEventListener("click", () => {
       state.lightboxWhich = "main";
@@ -2656,6 +2704,7 @@ const IMAGES = {"K08":{"A1.1":"data:image/webp;base64,UklGRpI1AQBXRUJQVlA4IIY1AQ
       const typing = (activeTag === "INPUT" || activeTag === "TEXTAREA");
 
       if (e.key === "Escape") {
+        if (document.getElementById("sidebar").classList.contains("mobile-open")) { closeMobileSidebar(); return; }
         if (state.lightboxOpen) { closeLightbox(); return; }
         if (helpModal.classList.contains("open")) { helpModal.classList.remove("open"); return; }
         if (typing) { document.activeElement.blur(); return; }
